@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>__calib__ Excel 校准工具（多 Sheet 独立导出）</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-light: #dbeafe;
+            --primary-dark: #1d4ed8;
+            --bg: #f3f4f6;
+            --card-bg: #ffffff;
+            --border: #e5e7eb;
+            --text-main: #111827;
+            --text-muted: #6b7280;
+            --danger: #dc2626;
+            --success: #16a34a;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+            background: var(--bg);
+            color: var(--text-main);
+        }
+        .page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .card {
+            width: 100%;
+            max-width: 900px;
+            background: var(--card-bg);
+            border-radius: 18px;
+            box-shadow:
+                0 12px 30px rgba(15, 23, 42, 0.1),
+                0 0 0 1px rgba(148, 163, 184, 0.3);
+            padding: 24px 28px 28px;
+        }
+        .card-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .logo {
+            width: 42px;
+            height: 42px;
+            border-radius: 14px;
+            background: radial-gradient(circle at 30% 30%, #60a5fa, #1d4ed8);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 20px;
+            margin-right: 14px;
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.6);
+        }
+        .title-group h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+        }
+        .title-group p {
+            margin: 3px 0 0;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .card-body {
+            border-top: 1px solid var(--border);
+            padding-top: 18px;
+        }
+        .section {
+            margin-bottom: 18px;
+        }
+        .section-title {
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .08em;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+        }
+        .upload-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+        }
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+        .file-btn {
+            border: 1px dashed var(--primary);
+            color: var(--primary-dark);
+            background: var(--primary-light);
+            padding: 7px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .file-btn span.icon {
+            font-size: 15px;
+        }
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            left: 0;
+            top: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+        .file-name {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+        .file-name strong {
+            color: var(--text-main);
+        }
+        .tip {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            line-height: 1.5;
+        }
+        .tip code {
+            background: #f9fafb;
+            border-radius: 4px;
+            padding: 1px 4px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 11px;
+        }
+        .actions {
+            margin-top: 16px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .primary-btn {
+            border: none;
+            background: var(--primary);
+            color: #ffffff;
+            padding: 8px 18px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.4);
+            transition: background 0.15s, transform 0.1s, box-shadow 0.15s;
+        }
+        .primary-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-1px);
+            box-shadow: 0 10px 24px rgba(37, 99, 235, 0.45);
+        }
+        .primary-btn:active {
+            transform: translateY(0);
+            box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+        }
+        .primary-btn[disabled] {
+            opacity: .6;
+            cursor: default;
+            box-shadow: none;
+            transform: none;
+        }
+        .status {
+            margin-top: 12px;
+            font-size: 12px;
+        }
+        .status-message {
+            padding: 7px 10px;
+            border-radius: 8px;
+            background: #f9fafb;
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+        .status-message.error {
+            border-color: rgba(220, 38, 38, .2);
+            background: #fef2f2;
+            color: var(--danger);
+        }
+        .status-message.success {
+            border-color: rgba(22, 163, 74, .2);
+            background: #ecfdf3;
+            color: var(--success);
+        }
+        .result-list {
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .result-list ul {
+            margin: 4px 0 0;
+            padding-left: 18px;
+        }
+        .result-list li {
+            margin-bottom: 2px;
+        }
+        @media (max-width: 640px) {
+            .card {
+                padding: 18px 16px 20px;
+            }
+            .upload-row {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+    </style>
+
+    <!-- Excel 读写库和文件下载库（cdn） -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+</head>
+<body>
+<div class="page">
+    <div class="card">
+        <div class="card-header">
+            <div class="logo">C</div>
+            <div class="title-group">
+                <h1>__calib__ Excel 校准工具</h1>
+                <p>支持多 Sheet，单元格长字符串（0-0;1-0;…），每个 Sheet 单独导出为 xlsx 文件</p>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="section">
+                <div class="section-title">步骤 1 · 选择文件</div>
+                <div class="upload-row">
+                    <div class="file-input-wrapper">
+                        <button class="file-btn" type="button">
+                            <span class="icon">📂</span>
+                            选择 Excel 文件
+                        </button>
+                        <input type="file" id="fileInput" accept=".xlsx,.xls">
+                    </div>
+                    <div class="file-name" id="fileNameLabel">尚未选择文件</div>
+                </div>
+                <div class="tip">
+                    输入格式示例（每个 sheet）：<br>
+                    - 某些单元格中为 <code>__calib__</code>，旁边或其它单元格中为类似：<br>
+                    &nbsp;&nbsp;<code>0-0;1-0;2-0;…;1999-0</code><br>
+                    - 或分成多行：<br>
+                    &nbsp;&nbsp;第一行：<code>0-0;1-0;…;1999-0</code><br>
+                    &nbsp;&nbsp;第二行：<code>2000-0;2001-0;…;3999-0</code><br><br>
+                    对每个 sheet 的处理：<br>
+                    1. 在所有单元格中提取 <code>数字-数字</code> 片段，形成 (x, y) 序列；<br>
+                    2. 只保留 y 变化的点；<br>
+                    3. 末尾补一行 <code>(99999, 最后一个 y)</code>；<br>
+                    4. 输出为新的 xlsx（sheet 名 = 原 sheet 名），表头三行：<br>
+                    &nbsp;&nbsp;第1行：org_result / adjust_result<br>
+                    &nbsp;&nbsp;第2行：原始概率 / 校准概率<br>
+                    &nbsp;&nbsp;第3行：number / number
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title">步骤 2 · 处理并导出</div>
+                <div class="actions">
+                    <button class="primary-btn" id="processBtn">
+                        <span>🚀</span> 处理并导出所有 Sheet
+                    </button>
+                    <div class="tip">
+                        每个有数据的 Sheet 会产生一个单独的 xlsx 文件。
+                    </div>
+                </div>
+            </div>
+
+            <div class="section status" id="statusContainer" style="display:none;">
+                <div class="status-message" id="statusMessage"></div>
+                <div class="result-list" id="resultList" style="display:none;">
+                    <div>本次生成的文件：</div>
+                    <ul id="resultUl"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const fileInput = document.getElementById('fileInput');
+    const fileNameLabel = document.getElementById('fileNameLabel');
+    const processBtn = document.getElementById('processBtn');
+    const statusContainer = document.getElementById('statusContainer');
+    const statusMessage = document.getElementById('statusMessage');
+    const resultList = document.getElementById('resultList');
+    const resultUl = document.getElementById('resultUl');
+
+    // 显示状态
+    function setStatus(msg, type) {
+        statusContainer.style.display = 'block';
+        statusMessage.textContent = msg;
+        statusMessage.className = 'status-message';
+        if (type) statusMessage.classList.add(type);
+    }
+
+    function clearResultList() {
+        resultList.style.display = 'none';
+        resultUl.innerHTML = '';
+    }
+
+    function addResultItem(text) {
+        resultList.style.display = 'block';
+        const li = document.createElement('li');
+        li.textContent = text;
+        resultUl.appendChild(li);
+    }
+
+    // 选择文件时显示文件名
+    fileInput.addEventListener('change', function () {
+        clearResultList();
+        if (fileInput.files && fileInput.files[0]) {
+            fileNameLabel.innerHTML = '已选择：<strong>' + fileInput.files[0].name + '</strong>';
+        } else {
+            fileNameLabel.textContent = '尚未选择文件';
+        }
+    });
+
+    // 从一个 worksheet 的所有单元格中提取 数字-数字 片段
+    function extractPairsFromSheet(worksheet) {
+        const pairs = [];
+        if (!worksheet['!ref']) return pairs;
+
+        const range = XLSX.utils.decode_range(worksheet['!ref']);
+        for (let R = range.s.r; R <= range.e.r; ++R) {
+            for (let C = range.s.c; C <= range.e.c; ++C) {
+                const cellAddress = XLSX.utils.encode_cell({ r: R, c: C });
+                const cell = worksheet[cellAddress];
+                if (!cell || cell.v == null) continue;
+
+                const text = String(cell.v);
+
+                // 正则匹配：数字-数字
+                const regex = /(\d+)\s*-\s*(\d+)/g;
+                let match;
+                while ((match = regex.exec(text)) !== null) {
+                    const left = Number(match[1]);
+                    const right = Number(match[2]);
+                    if (!Number.isNaN(left) && !Number.isNaN(right)) {
+                        pairs.push([left, right]);
+                    }
+                }
+            }
+        }
+        return pairs;
+    }
+
+    // 对 (x, y) 序列做“只保留 y 变化 + 补 99999”
+    function compressPairs(pairs) {
+        if (!pairs || pairs.length === 0) return [];
+        const compressed = [];
+        compressed.push(pairs[0]); // 第一条保留
+
+        for (let i = 1; i < pairs.length; i++) {
+            const prev = pairs[i - 1];
+            const curr = pairs[i];
+            if (curr[1] !== prev[1]) {
+                compressed.push(curr);
+            }
+        }
+
+        // 末尾补一条
+        const last = compressed[compressed.length - 1];
+        const lastY = last[1];
+        compressed.push([99999, lastY]);
+
+        return compressed;
+    }
+
+    processBtn.addEventListener('click', function () {
+        clearResultList();
+
+        const file = fileInput.files && fileInput.files[0];
+        if (!file) {
+            setStatus('请先选择一个 Excel 文件。', 'error');
+            return;
+        }
+
+        setStatus('正在读取文件，请稍候……', null);
+        processBtn.disabled = true;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+            try {
+                const data = new Uint8Array(e.target.result);
+                const workbook = XLSX.read(data, { type: 'array' });
+
+                const sheetNames = workbook.SheetNames;
+                if (!sheetNames || sheetNames.length === 0) {
+                    setStatus('Excel 中未找到任何 Sheet。', 'error');
+                    processBtn.disabled = false;
+                    return;
+                }
+
+                let processedCount = 0;
+                let totalWithData = 0;
+
+                sheetNames.forEach(sheetName => {
+                    const ws = workbook.Sheets[sheetName];
+                    if (!ws) return;
+
+                    const pairs = extractPairsFromSheet(ws);
+                    if (!pairs || pairs.length === 0) {
+                        return; // 这个 sheet 没有数据，跳过
+                    }
+                    totalWithData++;
+
+                    const compressed = compressPairs(pairs);
+
+                    // 构造输出数据：三行表头 + 数据
+                    const outputData = [];
+                    outputData.push(['org_result', 'adjust_result']);
+                    outputData.push(['原始概率', '校准概率']);
+                    outputData.push(['number', 'number']);
+                    for (let i = 0; i < compressed.length; i++) {
+                        outputData.push(compressed[i]);
+                    }
+
+                    // 单独为该 sheet 生成一个工作簿
+                    const outWb = XLSX.utils.book_new();
+                    const outSheet = XLSX.utils.aoa_to_sheet(outputData);
+                    XLSX.utils.book_append_sheet(outWb, outSheet, 'Sheet1');
+
+                    const wbout = XLSX.write(outWb, { bookType: 'xlsx', type: 'array' });
+                    const blob = new Blob([wbout], { type: 'application/octet-stream' });
+
+                    // 文件名：原文件名 + "_" + sheetName + "_processed.xlsx"
+                    let baseName = 'sheet';
+                    const dotIndex = file.name.lastIndexOf('.');
+                    if (dotIndex > 0) {
+                        baseName = file.name.substring(0, dotIndex);
+                    } else {
+                        baseName = file.name;
+                    }
+                    const safeSheetName = sheetName.replace(/[\\\/:*?"<>|]/g, '_');
+                    const outName = baseName + '_' + safeSheetName + '_processed.xlsx';
+
+                    saveAs(blob, outName);
+                    addResultItem(outName);
+                    processedCount++;
+                });
+
+                if (totalWithData === 0) {
+                    setStatus('所有 Sheet 中都未找到 "数字-数字" 格式的数据。', 'error');
+                } else {
+                    setStatus('处理完成，共 ' + processedCount + ' 个 Sheet 生成了结果文件。', 'success');
+                }
+
+            } catch (err) {
+                console.error(err);
+                setStatus('读取或处理 Excel 失败：' + err, 'error');
+            } finally {
+                processBtn.disabled = false;
+            }
+        };
+
+        reader.onerror = function (e) {
+            console.error(e);
+            setStatus('文件读取错误。', 'error');
+            processBtn.disabled = false;
+        };
+
+        reader.readAsArrayBuffer(file);
+    });
+</script>
+</body>
+</html>
